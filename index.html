@@ -604,7 +604,7 @@
     <div class="blocks"></div>
     <p class="dim empty" hidden>Nothing on hand here right now: see the Aprimon list.</p>
   </section>
-  <footer>Updated 11 December 2026.</footer>
+  <footer>Updated 14 December 2026.</footer>
 </main>
 <script>
 (() => {
@@ -644,6 +644,7 @@
     show.hidden = tab !== 'lines';
     ha.parentElement.hidden = tab === 'lines' && (show.value === 'want' || show.value === 'pending');
     count.textContent = (total ? shown + ' of ' + total : '') + (want ? ' (all generations)' : '');
+    writeHash();
   };
   for (const btn of document.querySelectorAll('nav.tabs button')) btn.onclick = () => {
     tab = btn.dataset.tab;
@@ -675,7 +676,37 @@
     else if (e.key === 'Escape') { ddOpen(false); ddBtn.focus(); }
   };
   document.addEventListener('click', e => { if (!dd.contains(e.target)) ddOpen(false); });
+  const DEF_GEN = gen;
+  const writeHash = () => {
+    const p = new URLSearchParams();
+    if (tab !== 'lines') p.set('tab', tab);
+    if (gen !== DEF_GEN) p.set('gen', gen);
+    if (ballValue) p.set('ball', ballValue);
+    if (show.value !== 'all') p.set('show', show.value);
+    if (ha.checked) p.set('ha', '1');
+    if (q.value.trim()) p.set('q', q.value.trim());
+    const s = p.toString();
+    if (s !== location.hash.slice(1)) history.replaceState(null, '', s ? '#' + s : location.pathname + location.search);
+  };
+  const readHash = () => {
+    const p = new URLSearchParams(location.hash.slice(1)), low = v => String(v ?? '').toLowerCase();
+    tab = p.get('tab') === 'spares' ? 'spares' : 'lines';
+    for (const x of document.querySelectorAll('nav.tabs button')) x.classList.toggle('on', x.dataset.tab === tab);
+    for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== tab;
+    const g = [...genNav.querySelectorAll('button')].find(x => x.dataset.gen === low(p.get('gen')));
+    gen = g ? g.dataset.gen : DEF_GEN;
+    for (const x of genNav.querySelectorAll('button')) x.classList.toggle('on', x.dataset.gen === gen);
+    const li = [...ddList.children].find(x => low(x.dataset.v) === low(p.get('ball')).replace(/ ?ball$/, '')) ?? ddList.firstElementChild;
+    ballValue = li.dataset.v;
+    for (const x of ddList.children) x.setAttribute('aria-selected', x === li);
+    dd.querySelector('.dd-cur').innerHTML = li.innerHTML;
+    show.value = [...show.options].some(o => o.value === low(p.get('show'))) ? low(p.get('show')) : 'all';
+    ha.checked = p.get('ha') === '1';
+    q.value = p.get('q') ?? '';
+  };
+  addEventListener('hashchange', () => { readHash(); apply(); });
   q.oninput = show.onchange = ha.onchange = apply;
+  readHash();
   apply();
 })();
 </script>
